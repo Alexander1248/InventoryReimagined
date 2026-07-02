@@ -29,7 +29,7 @@ public final class InventoryReimaginedNeoForgeClient {
     private InventoryReimaginedNeoForgeClient() {
     }
 
-    @EventBusSubscriber(modid = InventoryReimagined.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid = InventoryReimagined.MOD_ID, value = Dist.CLIENT)
     public static final class ModBusEvents {
         private ModBusEvents() {
         }
@@ -41,7 +41,7 @@ public final class InventoryReimaginedNeoForgeClient {
         }
     }
 
-    @EventBusSubscriber(modid = InventoryReimagined.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
+    @EventBusSubscriber(modid = InventoryReimagined.MOD_ID, value = Dist.CLIENT)
     public static final class GameBusEvents {
         private GameBusEvents() {
         }

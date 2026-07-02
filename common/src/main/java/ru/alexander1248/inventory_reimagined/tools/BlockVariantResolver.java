@@ -84,7 +84,7 @@ public final class BlockVariantResolver {
     private BlockVariantResolver() {
     }
 
-    public static List<Entry> resolve(ItemStack heldStack, Inventory inventory) {
+    public static List<Entry> resolve(ItemStack heldStack, Inventory inventory, boolean isCreative) {
         if (!(heldStack.getItem() instanceof BlockItem heldBlockItem)) {
             return List.of();
         }
@@ -116,7 +116,7 @@ public final class BlockVariantResolver {
             int slot = findInventorySlot(inventory, candidateItem);
             if (slot >= 0) {
                 entries.add(new Entry(inventory.getItem(slot).copy(), slot, 1.0f, true));
-            } else if (missingMode == InventoryReimaginedModel.MissingRadialEntryMode.DIM) {
+            } else if (missingMode == InventoryReimaginedModel.MissingRadialEntryMode.DIM || isCreative) {
                 entries.add(new Entry(new ItemStack(candidateItem), -1, missingAlpha, false));
             }
         }
@@ -228,13 +228,13 @@ public final class BlockVariantResolver {
     }
 
     private static int sortKey(BlockItem heldItem, ItemStack candidate) {
-        ResourceLocation heldId = BuiltInRegistries.ITEM.getKey(heldItem);
+//        ResourceLocation heldId = BuiltInRegistries.ITEM.getKey(heldItem);
         ResourceLocation candidateId = BuiltInRegistries.ITEM.getKey(candidate.getItem());
-        if (heldId != null && heldId.equals(candidateId)) {
-            return Integer.MIN_VALUE;
-        }
+//        if (heldId != null && heldId.equals(candidateId)) {
+//            return Integer.MIN_VALUE;
+//        }
 
-        String path = candidateId == null ? "" : candidateId.getPath().toLowerCase(Locale.ROOT);
+        String path = candidateId.getPath().toLowerCase(Locale.ROOT);
         return tokenize(path).size() * 1000 + path.length();
     }
 

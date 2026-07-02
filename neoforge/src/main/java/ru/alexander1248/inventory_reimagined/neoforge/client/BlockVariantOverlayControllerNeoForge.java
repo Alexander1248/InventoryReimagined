@@ -116,7 +116,11 @@ public final class BlockVariantOverlayControllerNeoForge {
             return;
         }
 
-        entries.addAll(BlockVariantResolver.resolve(minecraft.player.getMainHandItem(), minecraft.player.getInventory()));
+        entries.addAll(BlockVariantResolver.resolve(
+                minecraft.player.getMainHandItem(),
+                minecraft.player.getInventory(),
+                minecraft.player.isCreative()
+        ));
         for (int index = 0; index < entries.size(); index++) {
             BlockVariantResolver.Entry entry = entries.get(index);
             items.add(entry.stack());
