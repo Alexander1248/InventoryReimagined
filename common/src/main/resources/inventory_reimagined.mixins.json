@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "package": "ru.alexander1248.inventory_reimagined.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "client": [
+    "GuiGraphicsMixin",
+    "InventoryScreenMixin"
+  ],
+  "mixins": [
+    "ContainerMixin",
+    "ItemMixin",
+    "ItemStackMixin",
+    "PlayerMixin",
+    "ServerPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

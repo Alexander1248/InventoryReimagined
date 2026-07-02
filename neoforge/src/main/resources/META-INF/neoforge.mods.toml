@@ -1,0 +1,46 @@
+modLoader = "javafml"
+loaderVersion = "[2,)"
+#issueTrackerURL = ""
+license = "MIT"
+
+[[mods]]
+modId = "inventory_reimagined"
+version = "${version}"
+displayName = "Inventory Reimagined"
+authors = ""
+description = '''
+
+'''
+#logoFile = ""
+
+
+[[dependencies.inventory_reimagined]]
+modId = "neoforge"
+type = "required"
+versionRange = "${neoforge_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.inventory_reimagined]]
+modId = "minecraft"
+type = "required"
+versionRange = "${minecraft_version_range}"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.inventory_reimagined]]
+modId = "architectury"
+type = "required"
+versionRange = "[${architectury_api_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.inventory_reimagined]]
+modId = "owo"
+type = "required"
+versionRange = "[${owo_version},)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[mixins]]
+config = "inventory_reimagined.mixins.json"

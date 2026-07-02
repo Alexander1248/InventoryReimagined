@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "id": "inventory_reimagined",
+  "version": "${version}",
+  "name": "Inventory Reimagined",
+  "description": "",
+  "authors": [
+    ""
+  ],
+  "contact": {
+    "homepage": ""
+  },
+  "license": "MIT",
+  "icon": "assets/inventory_reimagined/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "ru.alexander1248.inventory_reimagined.fabric.InventoryReimaginedFabric"
+    ],
+    "client": [
+      "ru.alexander1248.inventory_reimagined.fabric.client.InventoryReimaginedFabricClient"
+    ]
+  },
+  "mixins": [
+    "inventory_reimagined.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": "${fabric_loader_version_range}",
+    "minecraft": "${minecraft_version_range}",
+    "java": ">=21",
+    "architectury": ">=${architectury_api_version}",
+    "fabric-api": "*",
+    "owo": ">=${owo_version}"
+  },
+  "suggests": {
+    "another-mod": "*"
+  }
+}
