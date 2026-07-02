@@ -48,6 +48,12 @@ dependencies {
     add("modImplementation", "dev.architectury:architectury-neoforge:${rootProject.property("architectury_api_version")}")
     add("modImplementation", "io.wispforest:owo-lib-neoforge:${rootProject.property("owo_neoforge_version")}")
 
+    add("forgeRuntimeLibrary", "blue.endless:jankson:1.2.2")
+    add("forgeRuntimeLibrary", "io.wispforest:endec:${rootProject.property("endec_version")}")
+    add("forgeRuntimeLibrary", "io.wispforest.endec:netty:${rootProject.property("endec_netty_version")}")
+    add("forgeRuntimeLibrary", "io.wispforest.endec:gson:${rootProject.property("endec_gson_version")}")
+    add("forgeRuntimeLibrary", "io.wispforest.endec:jankson:${rootProject.property("endec_jankson_version")}")
+
     add(
         "common",
         project(mapOf("path" to ":common", "configuration" to "namedElements")).also {
