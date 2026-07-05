@@ -69,6 +69,13 @@
   "text.config.inventory_reimagined.enum.stackEditMode.add": "Add",
   "text.config.inventory_reimagined.enum.stackEditMode.multiply": "Multiply",
   "text.config.inventory_reimagined.option.itemStackConditions": "Item stack conditions",
+  "gui.inventory_reimagined.sorting.title": "Sorting",
+  "gui.inventory_reimagined.sorting.count": "Count",
+  "gui.inventory_reimagined.sorting.damage": "Damage",
+  "gui.inventory_reimagined.sorting.name": "Name",
+  "gui.inventory_reimagined.sorting.ascending": "Ascending",
+  "gui.inventory_reimagined.sorting.descending": "Descending",
+  "gui.inventory_reimagined.sorting.apply": "Sort",
   "key.inventory_reimagined.radial_overlay": "Hold Radial Overlay",
   "key.inventory_reimagined.block_variant_overlay": "Hold Block Variant Overlay",
   "category.inventory_reimagined": "Inventory Reimagined"
