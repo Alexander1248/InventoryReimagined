@@ -21,7 +21,7 @@ import java.util.List;
 @Mixin(Player.class)
 public abstract class PlayerMixin extends LivingEntity implements RadialInventoryHolder {
     @Unique
-    private List<ItemStack> inventory_reimagined$radialInventory = RadialInventoryData.createEmpty();
+    private final List<ItemStack> inventory_reimagined$radialInventory = RadialInventoryData.createEmpty();
 
     protected PlayerMixin(EntityType<? extends LivingEntity> entityType, Level level) {
         super(entityType, level);

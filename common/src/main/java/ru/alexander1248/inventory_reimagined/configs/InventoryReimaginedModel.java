@@ -9,13 +9,20 @@ import java.util.List;
 @Modmenu(modId = "inventory_reimagined")
 @Config(name = "inventory_reimagined", wrapperName = "InventoryReimaginedConfig")
 public class InventoryReimaginedModel {
+    @SectionHeader("inventory_sorting")
+    @Sync(Option.SyncMode.OVERRIDE_CLIENT)
+    public boolean enableInventorySorting = true;
+    @Sync(Option.SyncMode.OVERRIDE_CLIENT)
+    public boolean enableItemPinning = true;
+
+
     @SectionHeader("item_stacks")
     @Hook
     @Sync(Option.SyncMode.OVERRIDE_CLIENT)
     public int containerMaxStackSize = 1024;
     @Sync(Option.SyncMode.OVERRIDE_CLIENT)
     @RangeConstraint(min = 1000, max = 10000)
-    public int slotTextCompactionLimit = 1000;
+    public int slotTextCompactionLimit = 1024;
     @Sync(Option.SyncMode.OVERRIDE_CLIENT)
     public StackEditMode defaultStackEditMode = StackEditMode.MULTIPLY;
     @Sync(Option.SyncMode.OVERRIDE_CLIENT)

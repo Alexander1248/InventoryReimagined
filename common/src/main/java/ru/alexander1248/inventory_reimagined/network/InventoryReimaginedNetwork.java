@@ -20,6 +20,8 @@ public final class InventoryReimaginedNetwork {
     public static MessageType SWAP_MAIN_HAND_RADIAL;
     public static MessageType SWAP_MAIN_HAND_INVENTORY_SLOT;
     public static MessageType SYNC_RADIAL_INVENTORY;
+    public static MessageType SORT_INVENTORY;
+    public static MessageType PIN_SLOT;
 
     private InventoryReimaginedNetwork() {
     }
@@ -39,6 +41,8 @@ public final class InventoryReimaginedNetwork {
         SWAP_MAIN_HAND_RADIAL = NETWORK.registerC2S("swap_main_hand_radial", SwapMainHandRadialPacket::new);
         SWAP_MAIN_HAND_INVENTORY_SLOT = NETWORK.registerC2S("swap_main_hand_inventory_slot", SwapMainHandInventorySlotPacket::new);
         SYNC_RADIAL_INVENTORY = NETWORK.registerS2C("sync_radial_inventory", SyncRadialInventoryPacket::new);
+        SORT_INVENTORY = NETWORK.registerC2S("sort_inventory", SortInventoryPacket::new);
+        PIN_SLOT = NETWORK.registerC2S("pin_slot", PinSlotPacket::new);
     }
 
     public static void syncRadialInventory(ServerPlayer player) {

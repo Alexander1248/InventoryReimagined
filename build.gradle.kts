@@ -35,7 +35,7 @@ subprojects {
     apply(plugin = "maven-publish")
 
     extensions.configure<BasePluginExtension> {
-        archivesName.set("${rootProject.property("archives_name")}-$name")
+        archivesName.set("${rootProject.property("archives_name")}-$name-${rootProject.property("minecraft_version")}")
     }
 
     repositories {
