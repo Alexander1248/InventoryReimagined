@@ -69,6 +69,13 @@
   "text.config.inventory_reimagined.enum.stackEditMode.add": "Добавить",
   "text.config.inventory_reimagined.enum.stackEditMode.multiply": "Умножить",
   "text.config.inventory_reimagined.option.itemStackConditions": "Условия для размеров стаков",
+  "gui.inventory_reimagined.sorting.title": "Сортировка",
+  "gui.inventory_reimagined.sorting.count": "Количество",
+  "gui.inventory_reimagined.sorting.damage": "Прочность",
+  "gui.inventory_reimagined.sorting.name": "Название",
+  "gui.inventory_reimagined.sorting.ascending": "По возрастанию",
+  "gui.inventory_reimagined.sorting.descending": "По убыванию",
+  "gui.inventory_reimagined.sorting.apply": "Сортировать",
   "key.inventory_reimagined.radial_overlay": "Удерживать радиальное меню",
   "key.inventory_reimagined.block_variant_overlay": "Удерживать меню вариантов блока",
   "category.inventory_reimagined": "Inventory Reimagined"

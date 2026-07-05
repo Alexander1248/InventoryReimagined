@@ -69,6 +69,13 @@
   "text.config.inventory_reimagined.enum.stackEditMode.add": "Addz",
   "text.config.inventory_reimagined.enum.stackEditMode.multiply": "Multeeply",
   "text.config.inventory_reimagined.option.itemStackConditions": "Stack ifz an whenz",
+  "gui.inventory_reimagined.sorting.title": "Sortin",
+  "gui.inventory_reimagined.sorting.count": "Many",
+  "gui.inventory_reimagined.sorting.damage": "Ouch",
+  "gui.inventory_reimagined.sorting.name": "Namez",
+  "gui.inventory_reimagined.sorting.ascending": "Small to big",
+  "gui.inventory_reimagined.sorting.descending": "Big to small",
+  "gui.inventory_reimagined.sorting.apply": "Sortz",
   "key.inventory_reimagined.radial_overlay": "Hold Roundy Overlay",
   "key.inventory_reimagined.block_variant_overlay": "Hold Block Variant Roundy",
   "category.inventory_reimagined": "Inventory Reimagined"

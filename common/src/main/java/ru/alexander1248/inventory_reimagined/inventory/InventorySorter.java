@@ -15,8 +15,12 @@ public class InventorySorter {
             Consumer<ItemStack> itemOverflowHandler
     ) {
         if (!InventoryReimagined.CONFIG.enableInventorySorting()) return;
+        ContainerPinning pinning = (ContainerPinning) container;
         Map<Item, Integer> itemCounts = new HashMap<>();
         for (int i = 0; i < container.getContainerSize(); i++) {
+            if (isPinnedItemInItsSlot(container, pinning, i)) {
+                continue;
+            }
             ItemStack itemStack = container.getItem(i);
             if (!itemStack.isEmpty()) {
                 Item item = itemStack.getItem();
@@ -31,29 +35,54 @@ public class InventorySorter {
         Arrays.sort(itemStacks, new ItemStackComparator(options));
 
         Map<Item, List<Integer>> pinnedSlots = new HashMap<>();
-        for (int i : ((ContainerPinning) container).inventory_reimagined$getPinnedSlots())
-            pinnedSlots.computeIfAbsent(
-                    ((ContainerPinning) container).inventory_reimagined$getPinnedItem(i),
-                    k -> new ArrayList<>()
-            ).add(i);
+        for (int i : pinning.inventory_reimagined$getPinnedSlots()) {
+            Item pinnedItem = pinning.inventory_reimagined$getPinnedItem(i);
+            if (pinnedItem != null) {
+                pinnedSlots.computeIfAbsent(pinnedItem, k -> new ArrayList<>()).add(i);
+            }
+        }
         int slotIndex = 0;
         for (ItemStack itemStack : itemStacks) {
             var item = itemStack.getItem();
             var count = itemStack.getCount();
             if (pinnedSlots.containsKey(item)) {
                 for (Integer slot : pinnedSlots.get(item)) {
-                    int pinnedCount = Math.min(count, container.getMaxStackSize());
-                    container.setItem(slot, new ItemStack(item, pinnedCount));
-                    count -= pinnedCount;
+                    ItemStack pinnedStack = container.getItem(slot);
+                    boolean samePinnedItem = !pinnedStack.isEmpty() && pinnedStack.is(item);
+                    int currentCount = samePinnedItem ? pinnedStack.getCount() : 0;
+                    int slotLimit = Math.min(container.getMaxStackSize(), samePinnedItem ? pinnedStack.getMaxStackSize() : new ItemStack(item).getMaxStackSize());
+                    int space = Math.max(0, slotLimit - currentCount);
+                    int movedCount = Math.min(count, space);
+                    if (movedCount > 0) {
+                        container.setItem(slot, new ItemStack(item, currentCount + movedCount));
+                        count -= movedCount;
+                    }
                 }
                 if (count == 0) continue;
             }
             while (count > 0) {
+                while (slotIndex < container.getContainerSize() && pinning.inventory_reimagined$isPinned(slotIndex)) {
+                    slotIndex++;
+                }
+                if (slotIndex >= container.getContainerSize()) {
+                    itemOverflowHandler.accept(new ItemStack(item, count));
+                    count = 0;
+                    break;
+                }
                 int slotCount = Math.min(count, container.getMaxStackSize());
                 container.setItem(slotIndex++, new ItemStack(item, slotCount));
                 count -= slotCount;
             }
-            itemOverflowHandler.accept(new ItemStack(item, count));
         }
+    }
+
+    private static boolean isPinnedItemInItsSlot(Container container, ContainerPinning pinning, int slot) {
+        if (!pinning.inventory_reimagined$isPinned(slot)) {
+            return false;
+        }
+
+        Item pinnedItem = pinning.inventory_reimagined$getPinnedItem(slot);
+        ItemStack stack = container.getItem(slot);
+        return pinnedItem != null && !stack.isEmpty() && stack.is(pinnedItem);
     }
 }
