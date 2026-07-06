@@ -270,35 +270,42 @@ public class RadialMenuComponent {
         var segments = Math.max(1, settings.segmentCount / items.size());
         var angleStep = (endAngle - startAngle) / segments;
         var angle = startAngle;
+        var values = new float[segments * 16];
         for (int i = 0; i < segments; i++) {
-            float innerStartX = centerX + Mth.cos(angle) * innerRadius;
-            float innerStartY = centerY + Mth.sin(angle) * innerRadius;
-            float outerStartX = centerX + Mth.cos(angle) * outerRadius;
-            float outerStartY = centerY + Mth.sin(angle) * outerRadius;
+            int index = i * 16;
+            float u = (float) i / segments;
+            values[index] = centerX + Mth.cos(angle) * innerRadius;
+            values[index + 1] = centerY + Mth.sin(angle) * innerRadius;
+            values[index + 2] = u;
+            values[index + 3] = 0.0f;
+
+            values[index + 4] = centerX + Mth.cos(angle) * outerRadius;
+            values[index + 5] = centerY + Mth.sin(angle) * outerRadius;
+            values[index + 6] = u;
+            values[index + 7] = 1.0f;
+
             angle += angleStep;
-            float outerEndX = centerX + Mth.cos(angle) * outerRadius;
-            float outerEndY = centerY + Mth.sin(angle) * outerRadius;
-            float innerEndX = centerX + Mth.cos(angle) * innerRadius;
-            float innerEndY = centerY + Mth.sin(angle) * innerRadius;
-            float u0 = (float) i / segments;
-            float u1 = (float) (i + 1) / segments;
-            this.drawTexturedQuad(
-                    guiGraphics,
-                    hovered ? settings.segmentHoverTexture : settings.segmentBaseTexture,
-                    innerStartX, innerStartY, u0, 0.0f,
-                    outerStartX, outerStartY, u0, 1.0f,
-                    outerEndX, outerEndY, u1, 1.0f,
-                    innerEndX, innerEndY, u1, 0.0f
-            );
+            u = (float) (i + 1) / segments;
+            values[index + 8] = centerX + Mth.cos(angle) * outerRadius;
+            values[index + 9] = centerY + Mth.sin(angle) * outerRadius;
+            values[index + 10] = u;
+            values[index + 11] = 1.0f;
+
+            values[index + 12] = centerX + Mth.cos(angle) * innerRadius;
+            values[index + 13] = centerY + Mth.sin(angle) * innerRadius;
+            values[index + 14] = u;
+            values[index + 15] = 0.0f;
         }
+        this.drawTexturedQuad(
+                guiGraphics,
+                hovered ? settings.segmentHoverTexture : settings.segmentBaseTexture,
+                values
+        );
     }
 
     private void drawTexturedQuad(
             GuiGraphics guiGraphics, ResourceLocation texture,
-            float x1, float y1, float u1, float v1,
-            float x2, float y2, float u2, float v2,
-            float x3, float y3, float u3, float v3,
-            float x4, float y4, float u4, float v4
+            float... data
     ) {
         Matrix4f matrix = guiGraphics.pose().last().pose();
         RenderSystem.enableBlend();
@@ -307,10 +314,8 @@ public class RadialMenuComponent {
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         RenderSystem.setShaderTexture(0, texture);
         BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        bufferBuilder.addVertex(matrix, x1, y1, 0.0f).setUv(u1, v1);
-        bufferBuilder.addVertex(matrix, x2, y2, 0.0f).setUv(u2, v2);
-        bufferBuilder.addVertex(matrix, x3, y3, 0.0f).setUv(u3, v3);
-        bufferBuilder.addVertex(matrix, x4, y4, 0.0f).setUv(u4, v4);
+        for (int i = 0; i < data.length; i += 4)
+            bufferBuilder.addVertex(matrix, data[i], data[i + 1], 0.0f).setUv(data[i + 2], data[i + 3]);
         BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.defaultBlendFunc();

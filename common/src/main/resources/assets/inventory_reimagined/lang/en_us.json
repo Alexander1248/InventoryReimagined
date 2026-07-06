@@ -1,5 +1,8 @@
 {
   "text.config.inventory_reimagined.title": "Inventory Reimagined Config",
+  "text.config.inventory_reimagined.section.inventory_sorting": "Inventory sorting",
+  "text.config.inventory_reimagined.option.enableInventorySorting": "Enable inventory sorting",
+  "text.config.inventory_reimagined.option.enableItemPinning": "Enable item pinning",
   "text.config.inventory_reimagined.section.item_stacks": "Item stacks",
   "text.config.inventory_reimagined.option.containerMaxStackSize": "Container max stack size",
   "text.config.inventory_reimagined.option.slotTextCompactionLimit": "Number limit before slot text compaction",
@@ -75,8 +78,11 @@
   "gui.inventory_reimagined.sorting.name": "Name",
   "gui.inventory_reimagined.sorting.ascending": "Ascending",
   "gui.inventory_reimagined.sorting.descending": "Descending",
+  "gui.inventory_reimagined.sorting.foreign_pins.allowed": "Foreign pins: yes",
+  "gui.inventory_reimagined.sorting.foreign_pins.reserved": "Foreign pins: no",
   "gui.inventory_reimagined.sorting.apply": "Sort",
   "key.inventory_reimagined.radial_overlay": "Hold Radial Overlay",
   "key.inventory_reimagined.block_variant_overlay": "Hold Block Variant Overlay",
+  "key.inventory_reimagined.pin_slot": "Pin hovered slot",
   "category.inventory_reimagined": "Inventory Reimagined"
 }

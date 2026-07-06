@@ -10,6 +10,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import org.lwjgl.glfw.GLFW;
 import ru.alexander1248.inventory_reimagined.InventoryReimagined;
+import ru.alexander1248.inventory_reimagined.client.InventoryReimaginedClientKeys;
 
 public final class InventoryReimaginedNeoForgeClient {
     private static final KeyMapping RADIAL_OVERLAY_KEY = new KeyMapping(
@@ -22,6 +23,11 @@ public final class InventoryReimaginedNeoForgeClient {
             GLFW.GLFW_KEY_V,
             "category.inventory_reimagined"
     );
+    private static final KeyMapping PIN_SLOT_KEY = new KeyMapping(
+            "key.inventory_reimagined.pin_slot",
+            GLFW.GLFW_KEY_P,
+            "category.inventory_reimagined"
+    );
 
     private static RadialMenuOverlayControllerNeoForge radialMenuOverlayController;
     private static BlockVariantOverlayControllerNeoForge blockVariantOverlayController;
@@ -29,7 +35,7 @@ public final class InventoryReimaginedNeoForgeClient {
     private InventoryReimaginedNeoForgeClient() {
     }
 
-    @EventBusSubscriber(modid = InventoryReimagined.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid = InventoryReimagined.MOD_ID, value = Dist.CLIENT)
     public static final class ModBusEvents {
         private ModBusEvents() {
         }
@@ -38,10 +44,12 @@ public final class InventoryReimaginedNeoForgeClient {
         public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
             event.register(RADIAL_OVERLAY_KEY);
             event.register(BLOCK_VARIANT_OVERLAY_KEY);
+            event.register(PIN_SLOT_KEY);
+            InventoryReimaginedClientKeys.setPinSlotKey(PIN_SLOT_KEY);
         }
     }
 
-    @EventBusSubscriber(modid = InventoryReimagined.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
+    @EventBusSubscriber(modid = InventoryReimagined.MOD_ID, value = Dist.CLIENT)
     public static final class GameBusEvents {
         private GameBusEvents() {
         }

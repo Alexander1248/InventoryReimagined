@@ -1,5 +1,8 @@
 ﻿{
   "text.config.inventory_reimagined.title": "Настройки Inventory Reimagined",
+  "text.config.inventory_reimagined.section.inventory_sorting": "Сортировка инвентаря",
+  "text.config.inventory_reimagined.option.enableInventorySorting": "Включить сортировку инвентаря",
+  "text.config.inventory_reimagined.option.enableItemPinning": "Включить закрепление предметов",
   "text.config.inventory_reimagined.section.item_stacks": "Стаки предметов",
   "text.config.inventory_reimagined.option.containerMaxStackSize": "Максимальный размер стака в контейнерах",
   "text.config.inventory_reimagined.option.slotTextCompactionLimit": "Лимит числа до сжатия текста в слотах",
@@ -75,8 +78,11 @@
   "gui.inventory_reimagined.sorting.name": "Название",
   "gui.inventory_reimagined.sorting.ascending": "По возрастанию",
   "gui.inventory_reimagined.sorting.descending": "По убыванию",
+  "gui.inventory_reimagined.sorting.foreign_pins.allowed": "Чужие пины: да",
+  "gui.inventory_reimagined.sorting.foreign_pins.reserved": "Чужие пины: нет",
   "gui.inventory_reimagined.sorting.apply": "Сортировать",
   "key.inventory_reimagined.radial_overlay": "Удерживать радиальное меню",
   "key.inventory_reimagined.block_variant_overlay": "Удерживать меню вариантов блока",
+  "key.inventory_reimagined.pin_slot": "Закрепить наведённую ячейку",
   "category.inventory_reimagined": "Inventory Reimagined"
 }

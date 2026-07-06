@@ -1,5 +1,8 @@
 ﻿{
   "text.config.inventory_reimagined.title": "Inventory Reimagined Thingz",
+  "text.config.inventory_reimagined.section.inventory_sorting": "Bag sortin",
+  "text.config.inventory_reimagined.option.enableInventorySorting": "Let bag sortz",
+  "text.config.inventory_reimagined.option.enableItemPinning": "Let slot pinz",
   "text.config.inventory_reimagined.section.item_stacks": "Item stackz",
   "text.config.inventory_reimagined.option.containerMaxStackSize": "Biggust stack in boxez",
   "text.config.inventory_reimagined.option.slotTextCompactionLimit": "Max text in slotz",
@@ -75,8 +78,11 @@
   "gui.inventory_reimagined.sorting.name": "Namez",
   "gui.inventory_reimagined.sorting.ascending": "Small to big",
   "gui.inventory_reimagined.sorting.descending": "Big to small",
+  "gui.inventory_reimagined.sorting.foreign_pins.allowed": "Otha pinz: yes",
+  "gui.inventory_reimagined.sorting.foreign_pins.reserved": "Otha pinz: no",
   "gui.inventory_reimagined.sorting.apply": "Sortz",
   "key.inventory_reimagined.radial_overlay": "Hold Roundy Overlay",
   "key.inventory_reimagined.block_variant_overlay": "Hold Block Variant Roundy",
+  "key.inventory_reimagined.pin_slot": "Pin hover slot",
   "category.inventory_reimagined": "Inventory Reimagined"
 }

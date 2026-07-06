@@ -28,6 +28,10 @@ public class InventorySorter {
             if (pinnedSlots.containsKey(item)) {
                 for (Integer slot : pinnedSlots.get(item)) {
                     ItemStack pinnedStack = container.getItem(slot);
+                    if (!pinnedStack.isEmpty() && !pinnedStack.is(item)) {
+                        continue;
+                    }
+
                     boolean samePinnedItem = !pinnedStack.isEmpty() && pinnedStack.is(item);
                     int currentCount = samePinnedItem ? pinnedStack.getCount() : 0;
                     int slotLimit = Math.min(container.getMaxStackSize(), samePinnedItem ? pinnedStack.getMaxStackSize() : new ItemStack(item).getMaxStackSize());
@@ -41,7 +45,7 @@ public class InventorySorter {
                 if (count == 0) continue;
             }
             while (count > 0) {
-                while (slotIndex < container.getContainerSize() && pinning.inventory_reimagined$isPinned(slotIndex)) {
+                while (slotIndex < container.getContainerSize() && !canPlaceSortedStack(container, pinning, slotIndex, item, options)) {
                     slotIndex++;
                 }
                 if (slotIndex >= container.getContainerSize()) {
@@ -55,6 +59,19 @@ public class InventorySorter {
                 count -= slotCount;
             }
         }
+    }
+
+    private static boolean canPlaceSortedStack(Container container, ContainerPinning pinning, int slot, Item item, SortingOptions options) {
+        if (!container.getItem(slot).isEmpty()) {
+            return false;
+        }
+
+        if (!pinning.inventory_reimagined$isPinned(slot)) {
+            return true;
+        }
+
+        Item pinnedItem = pinning.inventory_reimagined$getPinnedItem(slot);
+        return pinnedItem == item || options.allowForeignPinnedSlots;
     }
 
     private static @NotNull Map<Item, List<Integer>> getPinnedSlots(ContainerPinning pinning) {

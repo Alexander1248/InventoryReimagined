@@ -2,6 +2,7 @@ package ru.alexander1248.inventory_reimagined.mixin;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -9,9 +10,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import ru.alexander1248.inventory_reimagined.inventory.ContainerPinning;
+import ru.alexander1248.inventory_reimagined.inventory.PinnedSlotsData;
 import ru.alexander1248.inventory_reimagined.radial.RadialInventoryData;
 import ru.alexander1248.inventory_reimagined.radial.RadialInventoryHolder;
 import ru.alexander1248.inventory_reimagined.radial.RadialInventoryManager;
@@ -20,6 +24,9 @@ import java.util.List;
 
 @Mixin(Player.class)
 public abstract class PlayerMixin extends LivingEntity implements RadialInventoryHolder {
+    @Shadow
+    public abstract Inventory getInventory();
+
     @Unique
     private final List<ItemStack> inventory_reimagined$radialInventory = RadialInventoryData.createEmpty();
 
@@ -57,6 +64,7 @@ public abstract class PlayerMixin extends LivingEntity implements RadialInventor
         List<ItemStack> loaded = RadialInventoryData.read(tag, this.level().registryAccess());
         List<ItemStack> overflow = RadialInventoryData.getOverflow(loaded);
         inventory_reimagined$setRadialInventory(loaded);
+        PinnedSlotsData.read(tag, (ContainerPinning) getInventory());
 
         if ((Object) this instanceof ServerPlayer serverPlayer) {
             RadialInventoryManager.storeOverflow(serverPlayer, overflow);
@@ -66,5 +74,6 @@ public abstract class PlayerMixin extends LivingEntity implements RadialInventor
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void inventory_reimagined$writeRadialInventory(CompoundTag tag, CallbackInfo ci) {
         RadialInventoryData.write(tag, inventory_reimagined$radialInventory, this.level().registryAccess());
+        PinnedSlotsData.write(tag, (ContainerPinning) getInventory());
     }
 }
