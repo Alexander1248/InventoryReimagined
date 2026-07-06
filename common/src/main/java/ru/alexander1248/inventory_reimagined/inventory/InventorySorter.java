@@ -3,6 +3,7 @@ package ru.alexander1248.inventory_reimagined.inventory;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.NotNull;
 import ru.alexander1248.inventory_reimagined.InventoryReimagined;
 
 import java.util.*;
@@ -16,31 +17,10 @@ public class InventorySorter {
     ) {
         if (!InventoryReimagined.CONFIG.enableInventorySorting()) return;
         ContainerPinning pinning = (ContainerPinning) container;
-        Map<Item, Integer> itemCounts = new HashMap<>();
-        for (int i = 0; i < container.getContainerSize(); i++) {
-            if (isPinnedItemInItsSlot(container, pinning, i)) {
-                continue;
-            }
-            ItemStack itemStack = container.getItem(i);
-            if (!itemStack.isEmpty()) {
-                Item item = itemStack.getItem();
-                itemCounts.put(item, itemCounts.getOrDefault(item, 0) + itemStack.getCount());
-                container.removeItemNoUpdate(i);
-            }
-        }
-        ItemStack[] itemStacks = new ItemStack[itemCounts.size()];
-        int index = 0;
-        for (Map.Entry<Item, Integer> entry : itemCounts.entrySet())
-            itemStacks[index++] = new ItemStack(entry.getKey(), entry.getValue());
-        Arrays.sort(itemStacks, new ItemStackComparator(options));
+        ItemStack[] itemStacks = countAllItems(container, pinning);
+        Map<Item, List<Integer>> pinnedSlots = getPinnedSlots(pinning);
+        Arrays.sort(itemStacks, new ItemStackComparator(options, pinnedSlots.keySet()));
 
-        Map<Item, List<Integer>> pinnedSlots = new HashMap<>();
-        for (int i : pinning.inventory_reimagined$getPinnedSlots()) {
-            Item pinnedItem = pinning.inventory_reimagined$getPinnedItem(i);
-            if (pinnedItem != null) {
-                pinnedSlots.computeIfAbsent(pinnedItem, k -> new ArrayList<>()).add(i);
-            }
-        }
         int slotIndex = 0;
         for (ItemStack itemStack : itemStacks) {
             var item = itemStack.getItem();
@@ -69,11 +49,43 @@ public class InventorySorter {
                     count = 0;
                     break;
                 }
-                int slotCount = Math.min(count, container.getMaxStackSize());
+                int slotLimit = Math.min(container.getMaxStackSize(), itemStack.getMaxStackSize());
+                int slotCount = Math.min(count, slotLimit);
                 container.setItem(slotIndex++, new ItemStack(item, slotCount));
                 count -= slotCount;
             }
         }
+    }
+
+    private static @NotNull Map<Item, List<Integer>> getPinnedSlots(ContainerPinning pinning) {
+        Map<Item, List<Integer>> pinnedSlots = new HashMap<>();
+        for (int i : pinning.inventory_reimagined$getPinnedSlots()) {
+            Item pinnedItem = pinning.inventory_reimagined$getPinnedItem(i);
+            if (pinnedItem != null) {
+                pinnedSlots.computeIfAbsent(pinnedItem, k -> new ArrayList<>()).add(i);
+            }
+        }
+        return pinnedSlots;
+    }
+
+    private static ItemStack @NotNull [] countAllItems(Container container, ContainerPinning pinning) {
+        Map<Item, Integer> itemCounts = new HashMap<>();
+        for (int i = 0; i < container.getContainerSize(); i++) {
+            if (isPinnedItemInItsSlot(container, pinning, i)) {
+                continue;
+            }
+            ItemStack itemStack = container.getItem(i);
+            if (!itemStack.isEmpty()) {
+                Item item = itemStack.getItem();
+                itemCounts.put(item, itemCounts.getOrDefault(item, 0) + itemStack.getCount());
+                container.removeItemNoUpdate(i);
+            }
+        }
+        ItemStack[] itemStacks = new ItemStack[itemCounts.size()];
+        int index = 0;
+        for (Map.Entry<Item, Integer> entry : itemCounts.entrySet())
+            itemStacks[index++] = new ItemStack(entry.getKey(), entry.getValue());
+        return itemStacks;
     }
 
     private static boolean isPinnedItemInItsSlot(Container container, ContainerPinning pinning, int slot) {

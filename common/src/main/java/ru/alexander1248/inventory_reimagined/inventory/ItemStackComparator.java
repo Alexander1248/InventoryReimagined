@@ -1,11 +1,13 @@
 package ru.alexander1248.inventory_reimagined.inventory;
 
 
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Collection;
 import java.util.Comparator;
 
-public record ItemStackComparator(SortingOptions options) implements Comparator<ItemStack> {
+public record ItemStackComparator(SortingOptions options, Collection<Item> pinnedItems) implements Comparator<ItemStack> {
     @Override
     public int compare(ItemStack stack1, ItemStack stack2) {
         if (stack1.isEmpty() && stack2.isEmpty()) return 0;
@@ -16,7 +18,8 @@ public record ItemStackComparator(SortingOptions options) implements Comparator<
         if (result == 0) {
             result = stack1.getItem().getDescription().getString().compareTo(stack2.getItem().getDescription().getString());
         }
-        return options.ascending ? result : -result;
+        int pinPriority = pinnedItems.contains(stack1.getItem()) ? -1 : pinnedItems.contains(stack2.getItem()) ? 1 : 0;
+        return (options.ascending ? result : -result) + pinPriority * 5;
     }
 
     private int compareByConfiguredPriorities(ItemStack stack1, ItemStack stack2) {
