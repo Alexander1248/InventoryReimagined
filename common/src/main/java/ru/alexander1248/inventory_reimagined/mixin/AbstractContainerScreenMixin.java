@@ -8,6 +8,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,13 +21,17 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.alexander1248.inventory_reimagined.InventoryReimagined;
+import ru.alexander1248.inventory_reimagined.client.InventoryReimaginedClientKeys;
 import ru.alexander1248.inventory_reimagined.inventory.ContainerPinning;
 import ru.alexander1248.inventory_reimagined.inventory.SortingOptions;
 import ru.alexander1248.inventory_reimagined.network.packets.PinSlotPacket;
 import ru.alexander1248.inventory_reimagined.network.packets.SortInventoryPacket;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Mixin(AbstractContainerScreen.class)
-public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> extends Screen {
+public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> extends Screen implements ru.alexander1248.inventory_reimagined.client.PinnedSlotsScreenAccess {
     @Unique
     private static final ResourceLocation INVENTORY_REIMAGINED_SORT_TEXTURE = ResourceLocation.fromNamespaceAndPath(
             InventoryReimagined.MOD_ID,
@@ -37,7 +45,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     @Unique
     private static final int INVENTORY_REIMAGINED_PANEL_WIDTH = 112;
     @Unique
-    private static final int INVENTORY_REIMAGINED_PANEL_HEIGHT = 116;
+    private static final int INVENTORY_REIMAGINED_PANEL_HEIGHT = 132;
 
     @Shadow
     protected int leftPos;
@@ -61,6 +69,12 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     private long inventory_reimagined$sortPanelToggleTime;
     @Unique
     private int inventory_reimagined$draggedSlider = -1;
+    @Unique
+    private int inventory_reimagined$lastHoveredMenuSlot = -1;
+    @Unique
+    private int inventory_reimagined$sortTargetMenuSlot = -1;
+    @Unique
+    private final Map<Integer, Item> inventory_reimagined$screenPinnedSlots = new HashMap<>();
 
     protected AbstractContainerScreenMixin(Component title) {
         super(title);
@@ -71,6 +85,10 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         inventory_reimagined$sortPanelOpen = false;
         inventory_reimagined$sortPanelToggleTime = Util.getMillis();
         inventory_reimagined$draggedSlider = -1;
+        inventory_reimagined$lastHoveredMenuSlot = -1;
+        inventory_reimagined$sortTargetMenuSlot = inventory_reimagined$defaultSortTargetMenuSlot();
+        inventory_reimagined$screenPinnedSlots.clear();
+        inventory_reimagined$screenPinnedSlots.putAll(InventoryReimaginedClientKeys.consumePendingPinnedSlots(menu.containerId));
     }
 
     @Inject(
@@ -78,24 +96,23 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             at = @At("TAIL")
     )
     private void inventory_reimagined$renderPinOverlay(GuiGraphics guiGraphics, Slot slot, CallbackInfo ci) {
-        if (!InventoryReimagined.CONFIG.enableItemPinning() || !(slot.container instanceof ContainerPinning pinning)) {
-            return;
+        if (slot == hoveredSlot) {
+            inventory_reimagined$lastHoveredMenuSlot = menu.slots.indexOf(slot);
         }
 
-        boolean pinned = pinning.inventory_reimagined$isPinned(slot.getContainerSlot());
-        if (!pinned && slot != hoveredSlot) {
-            return;
+        if (InventoryReimagined.CONFIG.enableItemPinning() && slot.container instanceof ContainerPinning pinning) {
+            int menuSlot = menu.slots.indexOf(slot);
+            if (inventory_reimagined$isPinned(menuSlot, slot, pinning)) {
+                inventory_reimagined$renderPinnedGhostItem(guiGraphics, menuSlot, slot, pinning);
+            }
         }
-
-        int x = leftPos + slot.x + 9;
-        int y = topPos + slot.y - 1;
-        guiGraphics.setColor(1.0f, 1.0f, 1.0f, pinned ? 1.0f : 0.55f);
-        guiGraphics.blit(INVENTORY_REIMAGINED_PIN_TEXTURE, x, y, 0, 0, 8, 8, 8, 8);
-        guiGraphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
     }
 
     @Inject(method = "render", at = @At("TAIL"))
     private void inventory_reimagined$renderSortingControls(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        inventory_reimagined$applyPendingPinnedSlots();
+        inventory_reimagined$renderPinnedSlotOverlays(guiGraphics);
+
         if (!InventoryReimagined.CONFIG.enableInventorySorting()) {
             return;
         }
@@ -110,11 +127,6 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             return;
         }
 
-        if (InventoryReimagined.CONFIG.enableItemPinning() && inventory_reimagined$tryToggleHoveredPin(mouseX, mouseY)) {
-            cir.setReturnValue(true);
-            return;
-        }
-
         if (!InventoryReimagined.CONFIG.enableInventorySorting()) {
             return;
         }
@@ -122,6 +134,9 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         if (inventory_reimagined$isInsideSortButton(mouseX, mouseY)) {
             inventory_reimagined$sortPanelOpen = !inventory_reimagined$sortPanelOpen;
             inventory_reimagined$sortPanelToggleTime = Util.getMillis();
+            if (inventory_reimagined$sortPanelOpen) {
+                inventory_reimagined$sortTargetMenuSlot = inventory_reimagined$resolveSortTargetMenuSlot();
+            }
             cir.setReturnValue(true);
             return;
         }
@@ -131,7 +146,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
 
         if (inventory_reimagined$isInsideApplySortButton(mouseX, mouseY)) {
-            new SortInventoryPacket(inventory_reimagined$sortingOptions).sendToServer();
+            new SortInventoryPacket(inventory_reimagined$sortingOptions, inventory_reimagined$sortTargetMenuSlot).sendToServer();
             cir.setReturnValue(true);
             return;
         }
@@ -146,6 +161,12 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
 
         if (inventory_reimagined$isInsideAscendingToggle(mouseX, mouseY)) {
             inventory_reimagined$sortingOptions.ascending = !inventory_reimagined$sortingOptions.ascending;
+            cir.setReturnValue(true);
+            return;
+        }
+
+        if (inventory_reimagined$isInsideForeignPinnedSlotsToggle(mouseX, mouseY)) {
+            inventory_reimagined$sortingOptions.allowForeignPinnedSlots = !inventory_reimagined$sortingOptions.allowForeignPinnedSlots;
             cir.setReturnValue(true);
         }
     }
@@ -165,22 +186,136 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
     }
 
+    @Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)
+    private void inventory_reimagined$handlePinSlotKeyPress(int keyCode, int scanCode, int modifiers, CallbackInfoReturnable<Boolean> cir) {
+        if (InventoryReimagined.CONFIG.enableItemPinning() && InventoryReimaginedClientKeys.matchesPinSlotKey(keyCode, scanCode)) {
+            if (inventory_reimagined$tryToggleHoveredPin()) {
+                cir.setReturnValue(true);
+            }
+        }
+    }
+
     @Unique
-    private boolean inventory_reimagined$tryToggleHoveredPin(double mouseX, double mouseY) {
-        if (hoveredSlot == null || hoveredSlot.getItem().isEmpty() || !(hoveredSlot.container instanceof ContainerPinning pinning)) {
+    private boolean inventory_reimagined$tryToggleHoveredPin() {
+        if (hoveredSlot == null || !(hoveredSlot.container instanceof ContainerPinning pinning)) {
             return false;
         }
 
-        int x = leftPos + hoveredSlot.x + 9;
-        int y = topPos + hoveredSlot.y - 1;
-        if (!inventory_reimagined$inside(mouseX, mouseY, x, y, 8, 8)) {
+        int menuSlot = menu.slots.indexOf(hoveredSlot);
+        boolean pinned = !inventory_reimagined$isPinned(menuSlot, hoveredSlot, pinning);
+        var item = hoveredSlot.getItem();
+        if (item.isEmpty()) item = menu.getCarried();
+        if (pinned && item.isEmpty()) {
             return false;
         }
 
-        boolean pinned = !pinning.inventory_reimagined$isPinned(hoveredSlot.getContainerSlot());
-        pinning.inventory_reimagined$setPinned(hoveredSlot.getContainerSlot(), pinned);
-        new PinSlotPacket(menu.slots.indexOf(hoveredSlot), pinned).sendToServer();
+        if (pinned) {
+            inventory_reimagined$screenPinnedSlots.put(menuSlot, item.getItem());
+            pinning.inventory_reimagined$pin(hoveredSlot.getContainerSlot(), item.getItem());
+            new PinSlotPacket(menuSlot, item.getItem()).sendToServer();
+        } else {
+            inventory_reimagined$screenPinnedSlots.remove(menuSlot);
+            pinning.inventory_reimagined$unpin(hoveredSlot.getContainerSlot());
+            new PinSlotPacket(menuSlot).sendToServer();
+        }
+
         return true;
+    }
+
+    @Unique
+    private void inventory_reimagined$applyPendingPinnedSlots() {
+        if (!InventoryReimaginedClientKeys.hasPendingPinnedSlots(menu.containerId)) {
+            return;
+        }
+
+        inventory_reimagined$setPinnedSlots(InventoryReimaginedClientKeys.consumePendingPinnedSlots(menu.containerId));
+    }
+
+    @Unique
+    private void inventory_reimagined$renderPinnedSlotOverlays(GuiGraphics guiGraphics) {
+        if (!InventoryReimagined.CONFIG.enableItemPinning()) {
+            return;
+        }
+
+        for (int menuSlot = 0; menuSlot < menu.slots.size(); menuSlot++) {
+            Slot slot = menu.slots.get(menuSlot);
+            if (!(slot.container instanceof ContainerPinning pinning)) {
+                continue;
+            }
+
+            boolean pinned = inventory_reimagined$isPinned(menuSlot, slot, pinning);
+            if (!pinned) {
+                continue;
+            }
+
+            inventory_reimagined$renderPinIcon(guiGraphics, slot);
+        }
+    }
+
+    @Unique
+    private void inventory_reimagined$renderPinnedGhostItem(GuiGraphics guiGraphics, int menuSlot, Slot slot, ContainerPinning pinning) {
+        if (!slot.getItem().isEmpty()) {
+            return;
+        }
+
+        Item pinnedItem = inventory_reimagined$getPinnedItem(menuSlot, slot, pinning);
+        if (pinnedItem == null) {
+            return;
+        }
+
+        int x = slot.x;
+        int y = slot.y;
+        PoseStack pose = guiGraphics.pose();
+
+        pose.pushPose();
+        pose.translate(x + 2.0f, y + 3.0f, 0.0f);
+        pose.scale(0.75f, 0.75f, 1.0f);
+        guiGraphics.renderItem(new ItemStack(pinnedItem), 0, 0);
+        pose.popPose();
+        guiGraphics.flush();
+
+        RenderSystem.disableDepthTest();
+        pose.pushPose();
+        pose.translate(0.0f, 0.0f, 300.0f);
+        guiGraphics.fill(x, y, x + 16, y + 16, 0xB8A0A0A0);
+        pose.popPose();
+        guiGraphics.flush();
+        RenderSystem.enableDepthTest();
+    }
+
+    @Unique
+    private void inventory_reimagined$renderPinIcon(GuiGraphics guiGraphics, Slot slot) {
+        PoseStack pose = guiGraphics.pose();
+        RenderSystem.disableDepthTest();
+        pose.pushPose();
+        pose.translate(0.0f, 0.0f, 700.0f);
+        guiGraphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+        guiGraphics.blit(INVENTORY_REIMAGINED_PIN_TEXTURE, leftPos + slot.x + 9, topPos + slot.y - 1, 0, 0, 8, 8, 8, 8);
+        guiGraphics.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+        pose.popPose();
+        RenderSystem.enableDepthTest();
+    }
+
+    @Unique
+    private boolean inventory_reimagined$isPinned(int menuSlot, Slot slot, ContainerPinning pinning) {
+        return inventory_reimagined$screenPinnedSlots.containsKey(menuSlot) || pinning.inventory_reimagined$isPinned(slot.getContainerSlot());
+    }
+
+    @Unique
+    private Item inventory_reimagined$getPinnedItem(int menuSlot, Slot slot, ContainerPinning pinning) {
+        Item screenPinnedItem = inventory_reimagined$screenPinnedSlots.get(menuSlot);
+        return screenPinnedItem != null ? screenPinnedItem : pinning.inventory_reimagined$getPinnedItem(slot.getContainerSlot());
+    }
+
+    @Override
+    public int inventory_reimagined$getContainerId() {
+        return menu.containerId;
+    }
+
+    @Override
+    public void inventory_reimagined$setPinnedSlots(Map<Integer, Item> pinnedSlots) {
+        inventory_reimagined$screenPinnedSlots.clear();
+        inventory_reimagined$screenPinnedSlots.putAll(pinnedSlots);
     }
 
     @Unique
@@ -224,6 +359,20 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
                         : Component.translatable("gui.inventory_reimagined.sorting.descending"),
                 toggleX + 5,
                 toggleY + 2,
+                0xFFECECEC,
+                false
+        );
+
+        int pinToggleY = y + 93;
+        boolean pinToggleHovered = inventory_reimagined$isInsideForeignPinnedSlotsToggle(mouseX, mouseY);
+        guiGraphics.fill(toggleX, pinToggleY, toggleX + 96, pinToggleY + 12, pinToggleHovered ? 0xFF575D67 : 0xFF393E46);
+        guiGraphics.drawString(
+                font,
+                inventory_reimagined$sortingOptions.allowForeignPinnedSlots
+                        ? Component.translatable("gui.inventory_reimagined.sorting.foreign_pins.allowed")
+                        : Component.translatable("gui.inventory_reimagined.sorting.foreign_pins.reserved"),
+                toggleX + 5,
+                pinToggleY + 2,
                 0xFFECECEC,
                 false
         );
@@ -280,7 +429,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
 
     @Unique
     private int inventory_reimagined$applySortButtonY() {
-        return inventory_reimagined$panelY() + 96;
+        return inventory_reimagined$panelY() + 112;
     }
 
     @Unique
@@ -296,6 +445,11 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     @Unique
     private boolean inventory_reimagined$isInsideAscendingToggle(double mouseX, double mouseY) {
         return inventory_reimagined$inside(mouseX, mouseY, inventory_reimagined$panelX(inventory_reimagined$panelProgress()) + 8, inventory_reimagined$panelY() + 79, 96, 12);
+    }
+
+    @Unique
+    private boolean inventory_reimagined$isInsideForeignPinnedSlotsToggle(double mouseX, double mouseY) {
+        return inventory_reimagined$inside(mouseX, mouseY, inventory_reimagined$panelX(inventory_reimagined$panelProgress()) + 8, inventory_reimagined$panelY() + 93, 96, 12);
     }
 
     @Unique
@@ -326,6 +480,53 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     @Unique
     private float inventory_reimagined$clamp01(float value) {
         return Math.max(0.0f, Math.min(1.0f, value));
+    }
+
+    @Unique
+    private int inventory_reimagined$resolveSortTargetMenuSlot() {
+        if (inventory_reimagined$isValidSortTargetMenuSlot(inventory_reimagined$lastHoveredMenuSlot)) {
+            return inventory_reimagined$lastHoveredMenuSlot;
+        }
+        return inventory_reimagined$defaultSortTargetMenuSlot();
+    }
+
+    @Unique
+    private int inventory_reimagined$defaultSortTargetMenuSlot() {
+        int firstActiveSlot = -1;
+        int firstPlayerInventorySlot = -1;
+        boolean playerInventoryMenu = minecraft != null && minecraft.player != null && menu == minecraft.player.inventoryMenu;
+        for (int index = 0; index < menu.slots.size(); index++) {
+            Slot slot = menu.slots.get(index);
+            if (slot.isActive() && firstActiveSlot == -1) {
+                firstActiveSlot = index;
+            }
+            if (slot.isActive() && minecraft != null && minecraft.player != null && slot.container == minecraft.player.getInventory() && firstPlayerInventorySlot == -1) {
+                firstPlayerInventorySlot = index;
+            }
+            if (slot.isActive() && minecraft != null && minecraft.player != null && slot.container != minecraft.player.getInventory()) {
+                if (playerInventoryMenu) {
+                    continue;
+                }
+                return index;
+            }
+        }
+        if (firstPlayerInventorySlot != -1) {
+            return firstPlayerInventorySlot;
+        }
+        return firstActiveSlot;
+    }
+
+    @Unique
+    private boolean inventory_reimagined$isValidMenuSlot(int menuSlot) {
+        return menuSlot >= 0 && menuSlot < menu.slots.size() && menu.slots.get(menuSlot).isActive();
+    }
+
+    @Unique
+    private boolean inventory_reimagined$isValidSortTargetMenuSlot(int menuSlot) {
+        if (!inventory_reimagined$isValidMenuSlot(menuSlot)) {
+            return false;
+        }
+        return minecraft == null || minecraft.player == null || menu != minecraft.player.inventoryMenu || menu.slots.get(menuSlot).container == minecraft.player.getInventory();
     }
 
     @Unique

@@ -28,7 +28,11 @@ public interface ContainerMixin extends ContainerPinning {
     }
     default void inventory_reimagined$setPinned(int slot, boolean pinned) {
     }
-    default void inventory_reimagined$clearPinnedSlots() {
+    default void inventory_reimagined$pin(int slot, Item item) {
+    }
+    default void inventory_reimagined$unpin(int slot) {
+    }
+    default void inventory_reimagined$clearPinned() {
     }
     default int[] inventory_reimagined$getPinnedSlots() {
         return new int[0];

@@ -6,10 +6,12 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
+import ru.alexander1248.inventory_reimagined.client.InventoryReimaginedClientKeys;
 
 public final class InventoryReimaginedFabricClient implements ClientModInitializer {
     private static KeyMapping radialOverlayKey;
     private static KeyMapping blockVariantOverlayKey;
+    private static KeyMapping pinSlotKey;
     private static RadialMenuOverlayController radialMenuOverlayController;
     private static BlockVariantOverlayController blockVariantOverlayController;
 
@@ -25,6 +27,12 @@ public final class InventoryReimaginedFabricClient implements ClientModInitializ
                 GLFW.GLFW_KEY_V,
                 "category.inventory_reimagined"
         ));
+        pinSlotKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.inventory_reimagined.pin_slot",
+                GLFW.GLFW_KEY_P,
+                "category.inventory_reimagined"
+        ));
+        InventoryReimaginedClientKeys.setPinSlotKey(pinSlotKey);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null) {

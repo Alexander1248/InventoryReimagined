@@ -3,9 +3,14 @@ package ru.alexander1248.inventory_reimagined.network;
 import dev.architectury.networking.simple.MessageType;
 import dev.architectury.networking.simple.SimpleNetworkManager;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import ru.alexander1248.inventory_reimagined.InventoryReimagined;
+import ru.alexander1248.inventory_reimagined.inventory.ContainerPinning;
 import ru.alexander1248.inventory_reimagined.network.packets.*;
 import ru.alexander1248.inventory_reimagined.radial.RadialInventoryHolder;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public final class InventoryReimaginedNetwork {
     private static final SimpleNetworkManager NETWORK = SimpleNetworkManager.create(InventoryReimagined.MOD_ID);
@@ -20,6 +25,7 @@ public final class InventoryReimaginedNetwork {
     public static MessageType SWAP_MAIN_HAND_RADIAL;
     public static MessageType SWAP_MAIN_HAND_INVENTORY_SLOT;
     public static MessageType SYNC_RADIAL_INVENTORY;
+    public static MessageType SYNC_PINNED_SLOTS;
     public static MessageType SORT_INVENTORY;
     public static MessageType PIN_SLOT;
 
@@ -41,11 +47,34 @@ public final class InventoryReimaginedNetwork {
         SWAP_MAIN_HAND_RADIAL = NETWORK.registerC2S("swap_main_hand_radial", SwapMainHandRadialPacket::new);
         SWAP_MAIN_HAND_INVENTORY_SLOT = NETWORK.registerC2S("swap_main_hand_inventory_slot", SwapMainHandInventorySlotPacket::new);
         SYNC_RADIAL_INVENTORY = NETWORK.registerS2C("sync_radial_inventory", SyncRadialInventoryPacket::new);
+        SYNC_PINNED_SLOTS = NETWORK.registerS2C("sync_pinned_slots", SyncPinnedSlotsPacket::new);
         SORT_INVENTORY = NETWORK.registerC2S("sort_inventory", SortInventoryPacket::new);
         PIN_SLOT = NETWORK.registerC2S("pin_slot", PinSlotPacket::new);
     }
 
     public static void syncRadialInventory(ServerPlayer player) {
         new SyncRadialInventoryPacket(((RadialInventoryHolder) player).inventory_reimagined$getRadialInventory()).sendTo(player);
+    }
+
+    public static void syncPinnedSlots(ServerPlayer player) {
+        Map<Integer, Item> pinnedSlots = new HashMap<>();
+        for (int menuSlot = 0; menuSlot < player.containerMenu.slots.size(); menuSlot++) {
+            var slot = player.containerMenu.slots.get(menuSlot);
+            if (!(slot.container instanceof ContainerPinning pinning)) {
+                continue;
+            }
+
+            int containerSlot = slot.getContainerSlot();
+            if (!pinning.inventory_reimagined$isPinned(containerSlot)) {
+                continue;
+            }
+
+            Item pinnedItem = pinning.inventory_reimagined$getPinnedItem(containerSlot);
+            if (pinnedItem != null) {
+                pinnedSlots.put(menuSlot, pinnedItem);
+            }
+        }
+
+        new SyncPinnedSlotsPacket(player.containerMenu.containerId, pinnedSlots).sendTo(player);
     }
 }

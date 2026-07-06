@@ -27,19 +27,19 @@ public class InventoryMixin implements ContainerPinning {
         if (!InventoryReimagined.CONFIG.enableItemPinning()) return null;
         return inventory_reimagined$pinnedSlots.get(slot);
     }
+    @Override
+    public void inventory_reimagined$pin(int slot, Item item) {
+        if (!InventoryReimagined.CONFIG.enableItemPinning() || item == null) return;
+        inventory_reimagined$pinnedSlots.put(slot, item);
+    }
 
     @Override
-    public void inventory_reimagined$setPinned(int slot, boolean pinned) {
+    public void inventory_reimagined$unpin(int slot) {
         if (!InventoryReimagined.CONFIG.enableItemPinning()) return;
-        if (pinned)
-            inventory_reimagined$pinnedSlots.put(
-                    slot,
-                    ((Container) this).getItem(slot).getItem()
-            );
-        else inventory_reimagined$pinnedSlots.remove(slot);
+        inventory_reimagined$pinnedSlots.remove(slot);
     }
     @Override
-    public void inventory_reimagined$clearPinnedSlots() {
+    public void inventory_reimagined$clearPinned() {
         if (!InventoryReimagined.CONFIG.enableItemPinning()) return;
         inventory_reimagined$pinnedSlots.clear();
     }

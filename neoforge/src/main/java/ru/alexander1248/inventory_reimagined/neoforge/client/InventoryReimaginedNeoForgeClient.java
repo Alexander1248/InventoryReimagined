@@ -10,6 +10,7 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import org.lwjgl.glfw.GLFW;
 import ru.alexander1248.inventory_reimagined.InventoryReimagined;
+import ru.alexander1248.inventory_reimagined.client.InventoryReimaginedClientKeys;
 
 public final class InventoryReimaginedNeoForgeClient {
     private static final KeyMapping RADIAL_OVERLAY_KEY = new KeyMapping(
@@ -20,6 +21,11 @@ public final class InventoryReimaginedNeoForgeClient {
     private static final KeyMapping BLOCK_VARIANT_OVERLAY_KEY = new KeyMapping(
             "key.inventory_reimagined.block_variant_overlay",
             GLFW.GLFW_KEY_V,
+            "category.inventory_reimagined"
+    );
+    private static final KeyMapping PIN_SLOT_KEY = new KeyMapping(
+            "key.inventory_reimagined.pin_slot",
+            GLFW.GLFW_KEY_P,
             "category.inventory_reimagined"
     );
 
@@ -38,6 +44,8 @@ public final class InventoryReimaginedNeoForgeClient {
         public static void registerKeyMappings(RegisterKeyMappingsEvent event) {
             event.register(RADIAL_OVERLAY_KEY);
             event.register(BLOCK_VARIANT_OVERLAY_KEY);
+            event.register(PIN_SLOT_KEY);
+            InventoryReimaginedClientKeys.setPinSlotKey(PIN_SLOT_KEY);
         }
     }
 

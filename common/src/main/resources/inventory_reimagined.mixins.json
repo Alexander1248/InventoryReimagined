@@ -10,6 +10,7 @@
   ],
   "mixins": [
     "BaseContainerBlockEntityMixin",
+    "CompoundContainerMixin",
     "ContainerMixin",
     "InventoryMixin",
     "ItemMixin",
