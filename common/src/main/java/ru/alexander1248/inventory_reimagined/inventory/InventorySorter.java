@@ -50,7 +50,6 @@ public class InventorySorter {
                 }
                 if (slotIndex >= container.getContainerSize()) {
                     itemOverflowHandler.accept(new ItemStack(item, count));
-                    count = 0;
                     break;
                 }
                 int slotLimit = Math.min(container.getMaxStackSize(), itemStack.getMaxStackSize());
