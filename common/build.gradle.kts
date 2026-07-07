@@ -14,4 +14,8 @@ dependencies {
     val owoLib = "io.wispforest:owo-lib:${rootProject.property("owo_fabric_version")}"
     add("modImplementation", owoLib)
     add("annotationProcessor", owoLib)
+
+    add("modCompileOnly", "dev.emi:emi-fabric:${rootProject.property("emi_version")}:api")
+    add("compileOnly", "mezz.jei:jei-1.21.1-common-api:${rootProject.property("jei_version")}")
+    add("modCompileOnly", "me.shedaniel:RoughlyEnoughItems-api-fabric:${rootProject.property("rei_version")}")
 }

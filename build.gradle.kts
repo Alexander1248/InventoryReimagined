@@ -50,6 +50,9 @@ subprojects {
             url = uri("https://maven.sinytra.org")
         }
         maven(url = "https://maven.wispforest.io/releases/")
+        maven(url = "https://maven.terraformersmc.com/releases/")
+        maven(url = "https://maven.shedaniel.me/")
+        maven(url = "https://maven.blamejared.com/")
     }
 
     dependencies {

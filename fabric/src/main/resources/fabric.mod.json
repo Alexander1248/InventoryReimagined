@@ -19,6 +19,12 @@
     ],
     "client": [
       "ru.alexander1248.inventory_reimagined.fabric.client.InventoryReimaginedFabricClient"
+    ],
+    "emi": [
+      "ru.alexander1248.inventory_reimagined.compat.EmiCompat"
+    ],
+    "rei_client": [
+      "ru.alexander1248.inventory_reimagined.compat.ReiCompat"
     ]
   },
   "mixins": [

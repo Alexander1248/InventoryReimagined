@@ -11,12 +11,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import ru.alexander1248.inventory_reimagined.InventoryReimagined;
 import ru.alexander1248.inventory_reimagined.inventory.ContainerPinning;
 import ru.alexander1248.inventory_reimagined.inventory.PinnedSlotsData;
+import ru.alexander1248.inventory_reimagined.inventory.SortableContainer;
 
 import java.util.HashMap;
 import java.util.Map;
 
 @Mixin(BaseContainerBlockEntity.class)
-public class BaseContainerBlockEntityMixin implements ContainerPinning {
+public class BaseContainerBlockEntityMixin implements SortableContainer {
     @Unique
     private final Map<Integer, Item> inventory_reimagined$pinnedSlots = new HashMap<>();
 

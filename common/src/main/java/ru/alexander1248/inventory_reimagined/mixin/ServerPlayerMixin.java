@@ -40,6 +40,7 @@ public abstract class ServerPlayerMixin {
 
         inventory_reimagined$pinnedSlotSyncTicks--;
         InventoryReimaginedNetwork.syncPinnedSlots((ServerPlayer) (Object) this);
+        InventoryReimaginedNetwork.syncSortableSlots((ServerPlayer) (Object) this);
     }
 
     @Unique

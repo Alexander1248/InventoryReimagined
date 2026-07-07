@@ -4,9 +4,13 @@ import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -21,17 +25,25 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import ru.alexander1248.inventory_reimagined.InventoryReimagined;
+import ru.alexander1248.inventory_reimagined.client.InventoryReimaginedOverlayAreas;
 import ru.alexander1248.inventory_reimagined.client.InventoryReimaginedClientKeys;
+import ru.alexander1248.inventory_reimagined.client.PinnedSlotsScreenAccess;
+import ru.alexander1248.inventory_reimagined.client.SortableSlotsScreenAccess;
 import ru.alexander1248.inventory_reimagined.inventory.ContainerPinning;
 import ru.alexander1248.inventory_reimagined.inventory.SortingOptions;
+import ru.alexander1248.inventory_reimagined.inventory.SortableContainer;
 import ru.alexander1248.inventory_reimagined.network.packets.PinSlotPacket;
 import ru.alexander1248.inventory_reimagined.network.packets.SortInventoryPacket;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Mixin(AbstractContainerScreen.class)
-public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> extends Screen implements ru.alexander1248.inventory_reimagined.client.PinnedSlotsScreenAccess {
+public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMenu> extends Screen implements PinnedSlotsScreenAccess, SortableSlotsScreenAccess, InventoryReimaginedOverlayAreas {
     @Unique
     private static final ResourceLocation INVENTORY_REIMAGINED_SORT_TEXTURE = ResourceLocation.fromNamespaceAndPath(
             InventoryReimagined.MOD_ID,
@@ -75,6 +87,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     private int inventory_reimagined$sortTargetMenuSlot = -1;
     @Unique
     private final Map<Integer, Item> inventory_reimagined$screenPinnedSlots = new HashMap<>();
+    @Unique
+    private final Set<Integer> inventory_reimagined$serverSortableSlots = new HashSet<>();
 
     protected AbstractContainerScreenMixin(Component title) {
         super(title);
@@ -83,12 +97,14 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     @Inject(method = "init", at = @At("TAIL"))
     private void inventory_reimagined$initSortingControls(CallbackInfo ci) {
         inventory_reimagined$sortPanelOpen = false;
-        inventory_reimagined$sortPanelToggleTime = Util.getMillis();
+        inventory_reimagined$sortPanelToggleTime = Util.getMillis() - 140L;
         inventory_reimagined$draggedSlider = -1;
         inventory_reimagined$lastHoveredMenuSlot = -1;
         inventory_reimagined$sortTargetMenuSlot = inventory_reimagined$defaultSortTargetMenuSlot();
         inventory_reimagined$screenPinnedSlots.clear();
         inventory_reimagined$screenPinnedSlots.putAll(InventoryReimaginedClientKeys.consumePendingPinnedSlots(menu.containerId));
+        inventory_reimagined$serverSortableSlots.clear();
+        inventory_reimagined$serverSortableSlots.addAll(InventoryReimaginedClientKeys.consumePendingSortableSlots(menu.containerId));
     }
 
     @Inject(
@@ -111,9 +127,10 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     @Inject(method = "render", at = @At("TAIL"))
     private void inventory_reimagined$renderSortingControls(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         inventory_reimagined$applyPendingPinnedSlots();
+        inventory_reimagined$applyPendingSortableSlots();
         inventory_reimagined$renderPinnedSlotOverlays(guiGraphics);
 
-        if (!InventoryReimagined.CONFIG.enableInventorySorting()) {
+        if (!inventory_reimagined$isSortingAvailable()) {
             return;
         }
 
@@ -127,7 +144,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
             return;
         }
 
-        if (!InventoryReimagined.CONFIG.enableInventorySorting()) {
+        if (!inventory_reimagined$isSortingAvailable()) {
             return;
         }
 
@@ -232,6 +249,15 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     }
 
     @Unique
+    private void inventory_reimagined$applyPendingSortableSlots() {
+        if (!InventoryReimaginedClientKeys.hasPendingSortableSlots(menu.containerId)) {
+            return;
+        }
+
+        inventory_reimagined$setSortableSlots(InventoryReimaginedClientKeys.consumePendingSortableSlots(menu.containerId));
+    }
+
+    @Unique
     private void inventory_reimagined$renderPinnedSlotOverlays(GuiGraphics guiGraphics) {
         if (!InventoryReimagined.CONFIG.enableItemPinning()) {
             return;
@@ -316,6 +342,17 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     public void inventory_reimagined$setPinnedSlots(Map<Integer, Item> pinnedSlots) {
         inventory_reimagined$screenPinnedSlots.clear();
         inventory_reimagined$screenPinnedSlots.putAll(pinnedSlots);
+    }
+
+    @Override
+    public int inventory_reimagined$getSortableContainerId() {
+        return menu.containerId;
+    }
+
+    @Override
+    public void inventory_reimagined$setSortableSlots(Set<Integer> sortableSlots) {
+        inventory_reimagined$serverSortableSlots.clear();
+        inventory_reimagined$serverSortableSlots.addAll(sortableSlots);
     }
 
     @Unique
@@ -492,28 +529,25 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
 
     @Unique
     private int inventory_reimagined$defaultSortTargetMenuSlot() {
-        int firstActiveSlot = -1;
         int firstPlayerInventorySlot = -1;
         boolean playerInventoryMenu = minecraft != null && minecraft.player != null && menu == minecraft.player.inventoryMenu;
         for (int index = 0; index < menu.slots.size(); index++) {
             Slot slot = menu.slots.get(index);
-            if (slot.isActive() && firstActiveSlot == -1) {
-                firstActiveSlot = index;
+            if (!inventory_reimagined$isSortableTargetSlot(slot)) {
+                continue;
             }
-            if (slot.isActive() && minecraft != null && minecraft.player != null && slot.container == minecraft.player.getInventory() && firstPlayerInventorySlot == -1) {
+
+            if (minecraft != null && minecraft.player != null && slot.container == minecraft.player.getInventory() && firstPlayerInventorySlot == -1) {
                 firstPlayerInventorySlot = index;
             }
-            if (slot.isActive() && minecraft != null && minecraft.player != null && slot.container != minecraft.player.getInventory()) {
-                if (playerInventoryMenu) {
-                    continue;
-                }
+            if (minecraft != null && minecraft.player != null && slot.container != minecraft.player.getInventory()) {
                 return index;
             }
         }
-        if (firstPlayerInventorySlot != -1) {
+        if (playerInventoryMenu && firstPlayerInventorySlot != -1) {
             return firstPlayerInventorySlot;
         }
-        return firstActiveSlot;
+        return -1;
     }
 
     @Unique
@@ -526,7 +560,65 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         if (!inventory_reimagined$isValidMenuSlot(menuSlot)) {
             return false;
         }
-        return minecraft == null || minecraft.player == null || menu != minecraft.player.inventoryMenu || menu.slots.get(menuSlot).container == minecraft.player.getInventory();
+        Slot slot = menu.slots.get(menuSlot);
+        if (!inventory_reimagined$isSortableTargetSlot(slot)) {
+            return false;
+        }
+        return minecraft == null || minecraft.player == null || menu != minecraft.player.inventoryMenu || slot.container == minecraft.player.getInventory();
+    }
+
+    @Unique
+    private boolean inventory_reimagined$isSortableTargetSlot(Slot slot) {
+        if (!slot.isActive()) {
+            return false;
+        }
+
+        if (minecraft != null && minecraft.player != null && menu == minecraft.player.inventoryMenu) {
+            return slot.container == minecraft.player.getInventory();
+        }
+
+        return inventory_reimagined$isServerConfirmedSortableSlot(slot) || slot.container instanceof SortableContainer;
+    }
+
+    @Unique
+    private boolean inventory_reimagined$isServerConfirmedSortableSlot(Slot slot) {
+        int menuSlot = menu.slots.indexOf(slot);
+        if (menuSlot < 0 || !inventory_reimagined$serverSortableSlots.contains(menuSlot)) {
+            return false;
+        }
+        return !(slot.container instanceof CraftingContainer) && !(slot.container instanceof ResultContainer);
+    }
+
+    @Unique
+    private boolean inventory_reimagined$isSortingAvailable() {
+        return InventoryReimagined.CONFIG.enableInventorySorting() && inventory_reimagined$defaultSortTargetMenuSlot() >= 0;
+    }
+
+    @Override
+    public List<Rect2i> inventory_reimagined$getOverlayAreas() {
+        List<Rect2i> areas = new ArrayList<>();
+        if (inventory_reimagined$isSortingAvailable()) {
+            areas.add(new Rect2i(inventory_reimagined$sortButtonX() - 1, inventory_reimagined$sortButtonY() - 1, 19, 19));
+
+            float progress = inventory_reimagined$panelProgress();
+            if (progress > 0.0f) {
+                areas.add(new Rect2i(
+                        inventory_reimagined$panelX(progress),
+                        inventory_reimagined$panelY(),
+                        INVENTORY_REIMAGINED_PANEL_WIDTH,
+                        INVENTORY_REIMAGINED_PANEL_HEIGHT
+                ));
+            }
+        }
+
+        if ((Object) this instanceof InventoryScreen && this.minecraft != null && this.minecraft.player != null) {
+            int radius = 58;
+            int centerX = this.leftPos - 60;
+            int centerY = this.topPos + 84;
+            areas.add(new Rect2i(centerX - radius, centerY - radius, radius * 2, radius * 2));
+        }
+
+        return areas;
     }
 
     @Unique

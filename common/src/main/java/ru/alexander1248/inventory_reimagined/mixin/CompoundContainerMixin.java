@@ -8,12 +8,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import ru.alexander1248.inventory_reimagined.inventory.ContainerPinning;
+import ru.alexander1248.inventory_reimagined.inventory.SortableContainer;
 
 import java.util.Arrays;
 import java.util.stream.IntStream;
 
 @Mixin(CompoundContainer.class)
-public abstract class CompoundContainerMixin implements ContainerPinning {
+public abstract class CompoundContainerMixin implements SortableContainer {
     @Shadow
     @Final
     private Container container1;

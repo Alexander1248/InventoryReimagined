@@ -7,12 +7,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import ru.alexander1248.inventory_reimagined.InventoryReimagined;
 import ru.alexander1248.inventory_reimagined.inventory.ContainerPinning;
+import ru.alexander1248.inventory_reimagined.inventory.SortableContainer;
 
 import java.util.HashMap;
 import java.util.Map;
 
 @Mixin(Inventory.class)
-public class InventoryMixin implements ContainerPinning {
+public class InventoryMixin implements SortableContainer {
     @Unique
     private final Map<Integer, Item> inventory_reimagined$pinnedSlots = new HashMap<>();
 
